@@ -2,71 +2,96 @@
  {
   "n": 3,
   "m": 3,
+  "build": {
+   "tries": 1,
+   "err": 3.6837199957062694e-13,
+   "dmin": 0.051475289496557414
+  },
   "rings": 7,
   "clasps": 18,
-  "nodes": 1888,
-  "max_lk_error": 1.1524114995609125e-13,
-  "max_helicity_error": 4.654054919228656e-13,
-  "min_component_distance": 0.04874621866512126,
-  "total_length": 406.12015056503947,
-  "max_discrete_curvature": 38.00884981273184,
-  "ropelength_upper": 16662.631961466388,
-  "wall_s": 0.837627649307251
+  "nodes": 612,
+  "max_lk_error": 3.6837199957062694e-13,
+  "max_helicity_error": 5.81756864903582e-13,
+  "min_component_distance": 0.051475289496557414,
+  "total_length": 432.25774580444795,
+  "max_discrete_curvature": 22.004430084986286,
+  "ropelength_upper": 16794.76696613262,
+  "wall_s": 0.348956823348999
  },
  {
   "n": 3,
   "m": 6,
+  "build": {
+   "tries": 1,
+   "err": 1.6795453916529368e-12,
+   "dmin": 0.03788899538477678
+  },
   "rings": 10,
   "clasps": 48,
-  "nodes": 8231,
-  "max_lk_error": 6.000000000003256,
-  "max_helicity_error": 6.000000000007111,
-  "min_component_distance": 0.009576057989119832,
-  "total_length": 1932.444158580772,
-  "max_discrete_curvature": 95.55062596811374,
-  "ropelength_upper": 403599.0928159343,
-  "wall_s": 9.415302276611328
+  "nodes": 3318,
+  "max_lk_error": 1.6795453916529368e-12,
+  "max_helicity_error": 5.766054300693213e-12,
+  "min_component_distance": 0.03788899538477678,
+  "total_length": 3423.8245593491115,
+  "max_discrete_curvature": 14.130396329820247,
+  "ropelength_upper": 180729.23415249758,
+  "wall_s": 3.7133443355560303
  },
  {
   "n": 3,
   "m": 9,
+  "build": {
+   "tries": 1,
+   "err": 4.831246513958831e-12,
+   "dmin": 0.045344396841754106
+  },
   "rings": 13,
   "clasps": 44,
-  "nodes": 7799,
-  "max_lk_error": 1.000000000000198,
-  "max_helicity_error": 1.000000000004829,
-  "min_component_distance": 0.01663457017294797,
-  "total_length": 1811.925257736984,
-  "max_discrete_curvature": 95.55062596811374,
-  "ropelength_upper": 217850.56528645795,
-  "wall_s": 8.63807463645935
+  "nodes": 3656,
+  "max_lk_error": 4.831246513958831e-12,
+  "max_helicity_error": 8.128608897095546e-12,
+  "min_component_distance": 0.045344396841754106,
+  "total_length": 3774.6990309649905,
+  "max_discrete_curvature": 14.346933862213838,
+  "ropelength_upper": 166490.20800246552,
+  "wall_s": 4.3880486488342285
  },
  {
   "n": 4,
   "m": 12,
+  "build": {
+   "tries": 1,
+   "err": 3.554445626718916e-11,
+   "dmin": 0.04002533499535505
+  },
   "rings": 17,
   "clasps": 68,
-  "nodes": 16364,
-  "max_lk_error": 0.9999999999985009,
-  "max_helicity_error": 1.0000000001007656,
-  "min_component_distance": 0.014963333332479617,
-  "total_length": 3896.7030978303965,
-  "max_discrete_curvature": 262.2715318604174,
-  "ropelength_upper": 520833.5617802698,
-  "wall_s": 41.123584508895874
+  "nodes": 10275,
+  "max_lk_error": 3.554445626718916e-11,
+  "max_helicity_error": 1.3344170213258622e-10,
+  "min_component_distance": 0.04002533499535505,
+  "total_length": 11470.586765029835,
+  "max_discrete_curvature": 12.118000196667817,
+  "ropelength_upper": 573166.3091070193,
+  "wall_s": 34.18234968185425
  },
  {
   "n": 4,
   "m": 17,
+  "build": {
+   "tries": 1,
+   "err": 1.1609424532821322e-10,
+   "dmin": 0.030641641931686312
+  },
   "rings": 22,
   "clasps": 106,
-  "nodes": 35052,
-  "max_lk_error": 2.9999999999754934,
-  "max_helicity_error": 6.999999999990347,
-  "min_component_distance": 0.006653435452355088,
-  "total_length": 8486.848008369128,
-  "max_discrete_curvature": 95.55062596811374,
-  "ropelength_upper": 2551117.55998627,
-  "wall_s": 185.75862073898315
+  "nodes": 32034,
+  "max_lk_error": 1.1609424532821322e-10,
+  "max_helicity_error": 2.73729483524221e-10,
+  "min_component_distance": 0.030641641931686312,
+  "total_length": 37217.71772280442,
+  "max_discrete_curvature": 10.481610646937321,
+  "ropelength_upper": 2429224.765812424,
+  "wall_s": 283.75921154022217
  }
 ]
