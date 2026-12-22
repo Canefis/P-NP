@@ -3,6 +3,7 @@
 * `VORTEX_MODEL.md` — модель кодирования 3-SAT в зацепление (спиральность = форма Изинга с целыми `Lk`).
 * `RESULTS.md` — журнал и результаты экспериментов (честные границы выводов).
 * `experiments/vortex_sat.py` — `verify | relax | link | dynamics | plot | fit | all`; результаты в `experiments/results/`.
+* `VORTEX_RECONNECTION.md`, `experiments/reconnection_solver.py`, `Proofs/VortexReconnection.lean` — три модели кластерного перезамыкания, их сравнение и Lean-леммы (`ΔQ`, условия выхода из 1-оптимума).
 * `Proofs/VortexComplexity.lean` — Lean 4 + Mathlib: группа кос, инварианты, теорема кодирования, оценка длины спуска (без `sorry`).
 
 Запуск: `pip install numpy scipy matplotlib`, `python3 experiments/vortex_sat.py all`;
