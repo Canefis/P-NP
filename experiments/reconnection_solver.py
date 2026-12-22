@@ -38,7 +38,7 @@ def qform(S, L):
 # --------------------------------------------------------------------------
 
 
-def descend(S, F, L, rng, rows=None):
+def descend(S, F, L, rng, rows=None, counter=None):
     """Greedy single-flip descent to a 1-optimum, in place. Returns number of flips per row."""
     R, K = S.shape
     if rows is None:
@@ -50,6 +50,8 @@ def descend(S, F, L, rng, rows=None):
         unstable = Sr * Fr > 0
         has = unstable.any(axis=1)
         rows, unstable = rows[has], unstable[has]
+        if counter is not None:
+            counter[0] += len(Sr) * S.shape[1]
         if not len(rows):
             break
         i = (rng.random(unstable.shape) * unstable).argmax(axis=1)
@@ -65,7 +67,7 @@ def descend(S, F, L, rng, rows=None):
 # --------------------------------------------------------------------------
 
 
-def m1_step(S, F, L, Nbr, cmax, rows):
+def m1_step(S, F, L, Nbr, cmax, rows, counter=None):
     """For each row find the best cluster (growth from every seed). Returns (best_dq, clusters, sizes)."""
     Ra = len(rows)
     K = S.shape[1]
@@ -82,7 +84,11 @@ def m1_step(S, F, L, Nbr, cmax, rows):
     nb = np.broadcast_to(Nbr[None, :, :], (Ra, K, K)) & ~inS
     order = np.zeros((Ra, K, cmax), dtype=np.int64)
     order[:, :, 0] = idx[None, :]
+    if counter is not None:
+        counter[0] += Ra * K
     for step in range(2, cmax + 1):
+        if counter is not None:
+            counter[0] += int(nb.sum())
         g = np.where(nb, -4 * Sp * Hp, np.inf)
         k = g.argmin(axis=2)
         gk = np.take_along_axis(g, k[..., None], 2)[..., 0]
@@ -110,11 +116,11 @@ def m1_step(S, F, L, Nbr, cmax, rows):
     return bdq, clusters, size
 
 
-def run_m1(S, F, L, rng, cmax=8, chunk=None):
+def run_m1(S, F, L, rng, cmax=8, chunk=None, counter=None):
     R, K = S.shape
     Nbr = L != 0
     ops = np.zeros(R, dtype=np.int64)
-    flips = descend(S, F, L, rng)
+    flips = descend(S, F, L, rng, counter=counter)
     evals = 0
     active = np.arange(R)
     chunk = chunk or max(1, int(3e6 // (K * K)))
@@ -122,7 +128,7 @@ def run_m1(S, F, L, rng, cmax=8, chunk=None):
         applied = []
         for c0 in range(0, len(active), chunk):
             rows = active[c0 : c0 + chunk]
-            bdq, clusters, size = m1_step(S, F, L, Nbr, cmax, rows)
+            bdq, clusters, size = m1_step(S, F, L, Nbr, cmax, rows, counter)
             evals += len(rows) * K
             for r, dq, cl, sz in zip(rows, bdq, clusters, size):
                 if dq < 0:
@@ -136,7 +142,7 @@ def run_m1(S, F, L, rng, cmax=8, chunk=None):
         if not applied:
             break
         applied = np.array(applied)
-        flips += descend(S, F, L, rng, rows=applied)
+        flips += descend(S, F, L, rng, rows=applied, counter=counter)
         active = applied
     return ops, flips, evals
 
