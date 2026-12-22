@@ -1,0 +1,214 @@
+[
+ {
+  "variant": "nc_rank",
+  "params": {
+   "batch": 2
+  },
+  "chain_LN": {
+   "p": 0.605,
+   "work": 78369.36916666667
+  },
+  "nc_rank": {
+   "p": 0.6066666666666667,
+   "work": 464860.2908333333
+  }
+ },
+ {
+  "variant": "nc_rank",
+  "params": {
+   "batch": 4
+  },
+  "chain_LN": {
+   "p": 0.605,
+   "work": 78369.36916666667
+  },
+  "nc_rank": {
+   "p": 0.61,
+   "work": 461372.1075
+  }
+ },
+ {
+  "variant": "nc_rank",
+  "params": {
+   "batch": 8
+  },
+  "chain_LN": {
+   "p": 0.605,
+   "work": 78369.36916666667
+  },
+  "nc_rank": {
+   "p": 0.6158333333333333,
+   "work": 461020.19166666665
+  }
+ },
+ {
+  "variant": "nc_guided",
+  "params": {
+   "lam": {
+    "nc_guided": 0.25
+   },
+   "batch": 4
+  },
+  "chain_LN": {
+   "p": 0.605,
+   "work": 78369.36916666667
+  },
+  "nc_guided": {
+   "p": 0.7158333333333333,
+   "work": 483110.3433333333
+  }
+ },
+ {
+  "variant": "nc_guided",
+  "params": {
+   "lam": {
+    "nc_guided": 0.5
+   },
+   "batch": 4
+  },
+  "chain_LN": {
+   "p": 0.605,
+   "work": 78369.36916666667
+  },
+  "nc_guided": {
+   "p": 0.7575,
+   "work": 489787.65583333344
+  }
+ },
+ {
+  "variant": "nc_guided",
+  "params": {
+   "lam": {
+    "nc_guided": 1.0
+   },
+   "batch": 4
+  },
+  "chain_LN": {
+   "p": 0.605,
+   "work": 78369.36916666667
+  },
+  "nc_guided": {
+   "p": 0.8316666666666667,
+   "work": 506967.98833333334
+  }
+ },
+ {
+  "variant": "nc_guided",
+  "params": {
+   "lam": {
+    "nc_guided": 2.0
+   },
+   "batch": 4
+  },
+  "chain_LN": {
+   "p": 0.605,
+   "work": 78369.36916666667
+  },
+  "nc_guided": {
+   "p": 0.8675000000000002,
+   "work": 514380.98666666675
+  }
+ },
+ {
+  "variant": "nc_guided",
+  "params": {
+   "lam": {
+    "nc_guided": 4.0
+   },
+   "batch": 4
+  },
+  "chain_LN": {
+   "p": 0.605,
+   "work": 78369.36916666667
+  },
+  "nc_guided": {
+   "p": 0.8616666666666668,
+   "work": 512368.6075
+  }
+ },
+ {
+  "variant": "nc_guided",
+  "params": {
+   "lam": {
+    "nc_guided": 8.0
+   },
+   "batch": 4
+  },
+  "chain_LN": {
+   "p": 0.605,
+   "work": 78369.36916666667
+  },
+  "nc_guided": {
+   "p": 0.8433333333333333,
+   "work": 507379.285
+  }
+ },
+ {
+  "variant": "nc_both",
+  "params": {
+   "batch": 4,
+   "lam": {
+    "nc_both": 0.5
+   }
+  },
+  "chain_LN": {
+   "p": 0.605,
+   "work": 78369.36916666667
+  },
+  "nc_both": {
+   "p": 0.745,
+   "work": 497040.64666666667
+  }
+ },
+ {
+  "variant": "nc_both",
+  "params": {
+   "batch": 4,
+   "lam": {
+    "nc_both": 1.0
+   }
+  },
+  "chain_LN": {
+   "p": 0.605,
+   "work": 78369.36916666667
+  },
+  "nc_both": {
+   "p": 0.8166666666666668,
+   "work": 513829.5366666667
+  }
+ },
+ {
+  "variant": "nc_both",
+  "params": {
+   "batch": 4,
+   "lam": {
+    "nc_both": 2.0
+   }
+  },
+  "chain_LN": {
+   "p": 0.605,
+   "work": 78369.36916666667
+  },
+  "nc_both": {
+   "p": 0.8566666666666668,
+   "work": 522024.5183333333
+  }
+ },
+ {
+  "variant": "nc_both",
+  "params": {
+   "batch": 4,
+   "lam": {
+    "nc_both": 4.0
+   }
+  },
+  "chain_LN": {
+   "p": 0.605,
+   "work": 78369.36916666667
+  },
+  "nc_both": {
+   "p": 0.8533333333333334,
+   "work": 518476.34333333327
+  }
+ }
+]

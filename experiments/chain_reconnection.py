@@ -84,19 +84,28 @@ class Inst:
 # --------------------------------------------------------------------------
 
 
-def chain_search(S, F, inst, rows, Lmax, seed_mode, counter):
+def chain_search(S, F, inst, rows, Lmax, seed_mode, counter, seeds=None, valid=None, bias=None, seedcnt=None):
+    """Greedy path search from every seed in parallel.
+
+    seeds : (Ra, ns) variable indices (default: all variables); valid : (Ra, ns) bool mask of seeds in use.
+    bias  : (Ra, n) amount subtracted from the candidate marginal when choosing the next variable
+            (in Delta Q units); the reported Delta Q of a chain is always the exact one.
+    """
     L, n, K = inst.L, inst.n, inst.K
     anc = inst.anc
     Ra = len(rows)
     Sa, Fa = S[rows], F[rows]
-    if seed_mode == "defect":
-        defect = (inst.clause_Q(Sa) + 4) > 0.5
-        valid = (defect.astype(float) @ inst.Inc) > 0
-    else:
-        valid = np.ones((Ra, n), dtype=bool)
-    Sp = np.repeat(Sa[:, None, :], n, axis=1)
-    Hp = np.repeat(Fa[:, None, :], n, axis=1)
-    ar_n = np.arange(n)
+    if seeds is None:
+        seeds = np.broadcast_to(np.arange(n)[None, :], (Ra, n))
+        if seed_mode == "defect":
+            defect = (inst.clause_Q(Sa) + 4) > 0.5
+            valid = (defect.astype(float) @ inst.Inc) > 0
+        else:
+            valid = np.ones((Ra, n), dtype=bool)
+    ns = seeds.shape[1]
+    Sp = np.repeat(Sa[:, None, :], ns, axis=1)
+    Hp = np.repeat(Fa[:, None, :], ns, axis=1)
+    ar_s = np.arange(ns)
 
     def flipvar(u, act):
         ring = (u + 1)[..., None]
@@ -112,22 +121,25 @@ def chain_search(S, F, inst, rows, Lmax, seed_mode, counter):
         Hp.__isub__(2 * ((Ss * fm) @ L[anc, :]))
         return g + (ga * fm).sum(-1)
 
-    u0 = np.broadcast_to(ar_n[None, :], (Ra, n))
-    act1 = np.ones((Ra, n), dtype=bool)
+    u0 = np.array(seeds, dtype=np.int64)
+    act1 = np.ones((Ra, ns), dtype=bool)
     cum = flipvar(u0, act1)
     best = np.where(valid, cum, np.inf)
-    best_len = np.ones((Ra, n), dtype=np.int64)
-    chain = -np.ones((Ra, n, Lmax), dtype=np.int64)
+    best_len = np.ones((Ra, ns), dtype=np.int64)
+    chain = -np.ones((Ra, ns, Lmax), dtype=np.int64)
     chain[:, :, 0] = u0
-    inchain = np.zeros((Ra, n, n), dtype=bool)
-    inchain[:, ar_n, ar_n] = True
+    inchain = np.zeros((Ra, ns, n), dtype=bool)
+    np.put_along_axis(inchain, u0[..., None], True, 2)
     tip = u0.copy()
     if counter is not None:
-        counter[0] += float((valid * inst.deg[None, :]).sum() + valid.sum())
+        counter[0] += float((valid * inst.deg[u0]).sum() + valid.sum())
+    if seedcnt is not None:
+        seedcnt[0] += float(valid.sum())
     for step in range(2, Lmax + 1):
         cand = inst.VA[tip] & ~inchain
         gm = np.where(cand, -4 * Sp[:, :, 1 : 1 + n] * Hp[:, :, 1 : 1 + n], np.inf)
-        u = gm.argmin(axis=2)
+        sel = gm if bias is None else gm - bias[:, None, :]
+        u = sel.argmin(axis=2)
         has = np.isfinite(np.take_along_axis(gm, u[..., None], 2)[..., 0])
         if not has.any():
             break
