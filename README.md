@@ -4,6 +4,7 @@
 * `RESULTS.md` — журнал и результаты экспериментов (честные границы выводов).
 * `experiments/vortex_sat.py` — `verify | relax | link | dynamics | plot | fit | all`; результаты в `experiments/results/`.
 * `VORTEX_RECONNECTION.md`, `experiments/reconnection_solver.py`, `Proofs/VortexReconnection.lean` — три модели кластерного перезамыкания, их сравнение и Lean-леммы (`ΔQ`, условия выхода из 1-оптимума).
+* `experiments/rg_reconnection.py`, `Proofs/VortexRG.lean` — иерархическое (RG) перезамыкание и инвариантность `ΔQ` при огрублении (`RESULTS.md` §9).
 * `Proofs/VortexComplexity.lean` — Lean 4 + Mathlib: группа кос, инварианты, теорема кодирования, оценка длины спуска (без `sorry`).
 
 Запуск: `pip install numpy scipy matplotlib`, `python3 experiments/vortex_sat.py all`;
