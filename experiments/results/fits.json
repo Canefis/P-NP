@@ -1,0 +1,58 @@
+{
+ "p_quench": {
+  "exp_rate_per_var": -0.28002968355182456,
+  "exp_rms": 0.09917377173609533,
+  "powerlaw_exponent": -3.505996693298224,
+  "power_rms": 0.3838509395818772,
+  "e_fold_N": 3.571049994830037
+ },
+ "p_flow_small": {
+  "exp_rate_per_var": -0.10908777153719847,
+  "exp_rms": 0.20309842244019002,
+  "powerlaw_exponent": -1.3517047167891776,
+  "power_rms": 0.26424768734863746,
+  "e_fold_N": 9.16693031591542
+ },
+ "p_flow_rand": {
+  "exp_rate_per_var": -0.18164410179361065,
+  "exp_rms": 0.08125759089557813,
+  "powerlaw_exponent": -2.293680955029553,
+  "power_rms": 0.21571450619592075,
+  "e_fold_N": 5.505270967378998
+ },
+ "p_sa": {
+  "exp_rate_per_var": -0.11605768810910619,
+  "exp_rms": 0.07957838910842169,
+  "powerlaw_exponent": -1.4613985192874441,
+  "power_rms": 0.15827640565044138,
+  "e_fold_N": 8.616404619915373
+ },
+ "flips": {
+  "linear_slope": 1.4103108333333332,
+  "linear_intercept": 0.033162870370371376,
+  "linear_rms_rel": 0.0034519070257231664,
+  "loglog_exponent": 0.9978468894575967,
+  "semilog_rate": 0.07610968092187405
+ },
+ "t_flow_small": {
+  "linear_slope": 3.0582850000001747,
+  "linear_intercept": -4.987149444446239,
+  "linear_rms_rel": 0.042234870836850874,
+  "loglog_exponent": 1.1242757911247598,
+  "semilog_rate": 0.08623685243614819
+ },
+ "t_flow_rand": {
+  "linear_slope": 2.8126805555557732,
+  "linear_intercept": -5.370143518520834,
+  "linear_rms_rel": 0.03914530437945304,
+  "loglog_exponent": 1.1659060878671579,
+  "semilog_rate": 0.08922293240315825
+ },
+ "gap_stuck": {
+  "linear_slope": 0.21773072734317517,
+  "linear_intercept": 0.3272950834677131,
+  "linear_rms_rel": 0.018895767671836997,
+  "loglog_exponent": 0.8650841535607534,
+  "semilog_rate": 0.06676464545518516
+ }
+}

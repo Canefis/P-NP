@@ -1,0 +1,97 @@
+[
+ {
+  "n": 3,
+  "m": 3,
+  "build": {
+   "tries": 1,
+   "err": 3.6837199957062694e-13,
+   "dmin": 0.051475289496557414
+  },
+  "rings": 7,
+  "clasps": 18,
+  "nodes": 612,
+  "max_lk_error": 3.6837199957062694e-13,
+  "max_helicity_error": 5.81756864903582e-13,
+  "min_component_distance": 0.051475289496557414,
+  "total_length": 432.25774580444795,
+  "max_discrete_curvature": 22.004430084986286,
+  "ropelength_upper": 16794.76696613262,
+  "wall_s": 0.348956823348999
+ },
+ {
+  "n": 3,
+  "m": 6,
+  "build": {
+   "tries": 1,
+   "err": 1.6795453916529368e-12,
+   "dmin": 0.03788899538477678
+  },
+  "rings": 10,
+  "clasps": 48,
+  "nodes": 3318,
+  "max_lk_error": 1.6795453916529368e-12,
+  "max_helicity_error": 5.766054300693213e-12,
+  "min_component_distance": 0.03788899538477678,
+  "total_length": 3423.8245593491115,
+  "max_discrete_curvature": 14.130396329820247,
+  "ropelength_upper": 180729.23415249758,
+  "wall_s": 3.7133443355560303
+ },
+ {
+  "n": 3,
+  "m": 9,
+  "build": {
+   "tries": 1,
+   "err": 4.831246513958831e-12,
+   "dmin": 0.045344396841754106
+  },
+  "rings": 13,
+  "clasps": 44,
+  "nodes": 3656,
+  "max_lk_error": 4.831246513958831e-12,
+  "max_helicity_error": 8.128608897095546e-12,
+  "min_component_distance": 0.045344396841754106,
+  "total_length": 3774.6990309649905,
+  "max_discrete_curvature": 14.346933862213838,
+  "ropelength_upper": 166490.20800246552,
+  "wall_s": 4.3880486488342285
+ },
+ {
+  "n": 4,
+  "m": 12,
+  "build": {
+   "tries": 1,
+   "err": 3.554445626718916e-11,
+   "dmin": 0.04002533499535505
+  },
+  "rings": 17,
+  "clasps": 68,
+  "nodes": 10275,
+  "max_lk_error": 3.554445626718916e-11,
+  "max_helicity_error": 1.3344170213258622e-10,
+  "min_component_distance": 0.04002533499535505,
+  "total_length": 11470.586765029835,
+  "max_discrete_curvature": 12.118000196667817,
+  "ropelength_upper": 573166.3091070193,
+  "wall_s": 34.18234968185425
+ },
+ {
+  "n": 4,
+  "m": 17,
+  "build": {
+   "tries": 1,
+   "err": 1.1609424532821322e-10,
+   "dmin": 0.030641641931686312
+  },
+  "rings": 22,
+  "clasps": 106,
+  "nodes": 32034,
+  "max_lk_error": 1.1609424532821322e-10,
+  "max_helicity_error": 2.73729483524221e-10,
+  "min_component_distance": 0.030641641931686312,
+  "total_length": 37217.71772280442,
+  "max_discrete_curvature": 10.481610646937321,
+  "ropelength_upper": 2429224.765812424,
+  "wall_s": 283.75921154022217
+ }
+]
