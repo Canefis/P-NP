@@ -1,0 +1,72 @@
+[
+ {
+  "n": 3,
+  "m": 3,
+  "rings": 7,
+  "clasps": 18,
+  "nodes": 1888,
+  "max_lk_error": 1.1524114995609125e-13,
+  "max_helicity_error": 4.654054919228656e-13,
+  "min_component_distance": 0.04874621866512126,
+  "total_length": 406.12015056503947,
+  "max_discrete_curvature": 38.00884981273184,
+  "ropelength_upper": 16662.631961466388,
+  "wall_s": 0.837627649307251
+ },
+ {
+  "n": 3,
+  "m": 6,
+  "rings": 10,
+  "clasps": 48,
+  "nodes": 8231,
+  "max_lk_error": 6.000000000003256,
+  "max_helicity_error": 6.000000000007111,
+  "min_component_distance": 0.009576057989119832,
+  "total_length": 1932.444158580772,
+  "max_discrete_curvature": 95.55062596811374,
+  "ropelength_upper": 403599.0928159343,
+  "wall_s": 9.415302276611328
+ },
+ {
+  "n": 3,
+  "m": 9,
+  "rings": 13,
+  "clasps": 44,
+  "nodes": 7799,
+  "max_lk_error": 1.000000000000198,
+  "max_helicity_error": 1.000000000004829,
+  "min_component_distance": 0.01663457017294797,
+  "total_length": 1811.925257736984,
+  "max_discrete_curvature": 95.55062596811374,
+  "ropelength_upper": 217850.56528645795,
+  "wall_s": 8.63807463645935
+ },
+ {
+  "n": 4,
+  "m": 12,
+  "rings": 17,
+  "clasps": 68,
+  "nodes": 16364,
+  "max_lk_error": 0.9999999999985009,
+  "max_helicity_error": 1.0000000001007656,
+  "min_component_distance": 0.014963333332479617,
+  "total_length": 3896.7030978303965,
+  "max_discrete_curvature": 262.2715318604174,
+  "ropelength_upper": 520833.5617802698,
+  "wall_s": 41.123584508895874
+ },
+ {
+  "n": 4,
+  "m": 17,
+  "rings": 22,
+  "clasps": 106,
+  "nodes": 35052,
+  "max_lk_error": 2.9999999999754934,
+  "max_helicity_error": 6.999999999990347,
+  "min_component_distance": 0.006653435452355088,
+  "total_length": 8486.848008369128,
+  "max_discrete_curvature": 95.55062596811374,
+  "ropelength_upper": 2551117.55998627,
+  "wall_s": 185.75862073898315
+ }
+]
