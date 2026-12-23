@@ -7,6 +7,7 @@
 * `experiments/rg_reconnection.py`, `Proofs/VortexRG.lean` — иерархическое (RG) перезамыкание и инвариантность `ΔQ` при огрублении (`RESULTS.md` §9).
 * `experiments/chain_reconnection.py`, `Proofs/VortexChain.lean` — цепочечное перезамыкание (M1_Chain, M1_Wolff), граничный вид `ΔQ` и телескопирование (`RESULTS.md` §10, итог серии — §11).
 * `experiments/neural_chain.py` — GNN-штурман для цепочек (датасет, обучение, M1_NeuralChain, `RESULTS.md` §12).
+* `experiments/fractal_vortex.py`, `Proofs/VortexFractal.lean` — фрактальное (рекурсивное) разбиение графа зацеплений, `M1_Fractal`, бенчмарк до `N = 100` (генератор SAT на CDCL, `python-sat`) и рекурсивное разложение `ΔQ` (`RESULTS.md` §13).
 * `Proofs/VortexComplexity.lean` — Lean 4 + Mathlib: группа кос, инварианты, теорема кодирования, оценка длины спуска (без `sorry`).
 
 Запуск: `pip install numpy scipy matplotlib`, `python3 experiments/vortex_sat.py all`;
