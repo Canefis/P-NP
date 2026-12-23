@@ -8,4 +8,4 @@ rev = "v4.15.0"
 
 [[lean_lib]]
 name = "Proofs"
-roots = ["Proofs.VortexComplexity", "Proofs.VortexReconnection", "Proofs.VortexRG", "Proofs.VortexChain", "Proofs.VortexFractal"]
+roots = ["Proofs.VortexComplexity", "Proofs.VortexReconnection", "Proofs.VortexRG", "Proofs.VortexChain", "Proofs.VortexFractal", "Proofs.VortexEuler"]

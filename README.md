@@ -8,6 +8,7 @@
 * `experiments/chain_reconnection.py`, `Proofs/VortexChain.lean` — цепочечное перезамыкание (M1_Chain, M1_Wolff), граничный вид `ΔQ` и телескопирование (`RESULTS.md` §10, итог серии — §11).
 * `experiments/neural_chain.py` — GNN-штурман для цепочек (датасет, обучение, M1_NeuralChain, `RESULTS.md` §12).
 * `experiments/fractal_vortex.py`, `Proofs/VortexFractal.lean` — фрактальное (рекурсивное) разбиение графа зацеплений, `M1_Fractal`, бенчмарк до `N = 100` (генератор SAT на CDCL, `python-sat`) и рекурсивное разложение `ΔQ` (`RESULTS.md` §13).
+* `experiments/euler_vortex.py`, `Proofs/VortexEuler.lean` — уравнения Эйлера идеальной жидкости: сеть триплетов Валлефа по клаузам (`Euler_Triad`), поток Брокетта (`Euler_DoubleBracket`), проверка законов сохранения `E`, `H`, бенчмарк до `N = 100`; Lean: сохранение энергии, спиральности, объёма, `xᵀLx`, инварианты Брокетта (`RESULTS.md` §14).
 * `Proofs/VortexComplexity.lean` — Lean 4 + Mathlib: группа кос, инварианты, теорема кодирования, оценка длины спуска (без `sorry`).
 
 Запуск: `pip install numpy scipy matplotlib`, `python3 experiments/vortex_sat.py all`;
