@@ -10,6 +10,7 @@
 * `experiments/fractal_vortex.py`, `Proofs/VortexFractal.lean` — фрактальное (рекурсивное) разбиение графа зацеплений, `M1_Fractal`, бенчмарк до `N = 100` (генератор SAT на CDCL, `python-sat`) и рекурсивное разложение `ΔQ` (`RESULTS.md` §13).
 * `experiments/euler_vortex.py`, `Proofs/VortexEuler.lean` — уравнения Эйлера идеальной жидкости: сеть триплетов Валлефа по клаузам (`Euler_Triad`), поток Брокетта (`Euler_DoubleBracket`), проверка законов сохранения `E`, `H`, бенчмарк до `N = 100`; Lean: сохранение энергии, спиральности, объёма, `xᵀLx`, инварианты Брокетта (`RESULTS.md` §14).
 * `experiments/hybrid_vortex_solver.py`, `Proofs/VortexPipeline.lean` — итоговый гибрид (спектральный/`polw`-старт + M1 + цепи + GNN), бенчмарк `N = 20…100`, формальная спецификация конвейера: корректность, `≤ 10 m` шагов (`RESULTS.md` §15).
+* `experiments/tensor_vortex.py`, `Proofs/VortexTensor.lean` — тензорные сети: статсумма `Z = Σ exp(−βQ)` как произведение клауз-факторов, MPS со усечённым SVD (`χ = 8…64`), энтропия запутанности, точное исключение переменных (ширина дерева), декодирование выборкой + `M1 + chain_LN`; Lean: исключение переменной коммутирует, сохраняет сумму, факторизация на дизъюнктных подсетях (`RESULTS.md` §16).
 * `Proofs/VortexComplexity.lean` — Lean 4 + Mathlib: группа кос, инварианты, теорема кодирования, оценка длины спуска (без `sorry`).
 
 Запуск: `pip install numpy scipy matplotlib`, `python3 experiments/vortex_sat.py all`;
