@@ -256,7 +256,7 @@ def polish(S, inst, rng, W, cnt):
 # --------------------------------------------------------------------------
 
 B_VARIANTS = ("kick_flip", "euler_triad", "euler_sel", "grad_only")
-A_VARIANTS = ("brockett", "spectral", "polarity")
+A_VARIANTS = ("brockett", "spectral", "spectral_br", "polarity", "polw", "ancconst")
 
 
 def bench_instance(N, it, R, alpha, variants, W, hp):
@@ -309,6 +309,32 @@ def bench_instance(N, it, R, alpha, variants, W, hp):
         elif v in A_VARIANTS:
             rng_e = np.random.default_rng([SEED, N, it, 7])
             q, tau, T, bdt = hp.get("q", 4), hp.get("tau", 1.0), hp.get("T", 12.0), hp.get("bdt", 0.05)
+            if v == "polw":
+                pol = np.zeros(inst.n)
+                np.add.at(pol, (inst.var - 1).ravel(), inst.sg.ravel())
+                beta = hp.get("beta", 1.0)
+                u = rng_e.random((R, inst.n))
+                noise = np.log(u / (1 - u)) / max(beta, 1e-9)
+                Sa = round_state(pol[None, :] + noise, inst, np.ones((R, inst.n)))
+                y = np.zeros(inst.K)
+                y[0] = hp.get("y0", 20.0)
+                y[1 : 1 + inst.n] = pol
+                h = inst.L[inst.anc] @ y
+                Sa[:, inst.anc] = np.where(h > 0, -1.0, 1.0)[None, :]
+                cnt = [0.0]
+                Qa = polish(Sa, inst, np.random.default_rng([SEED, N, it, 8]), W, cnt)
+                rec[v] = dict(p=float((Qa == ground).mean()), work=(cnt[0] + R * inst.m * 3) / R, oneoff=0.0, steps=0, t=time.time() - t0)
+                continue
+            if v == "ancconst":
+                Sa = round_state(rng_e.choice([-1.0, 1.0], size=(R, inst.n)), inst, np.ones((R, inst.n)))
+                y = np.zeros(inst.K)
+                y[0] = 1.0
+                h = inst.L[inst.anc] @ y
+                Sa[:, inst.anc] = np.where(h > 0, -1.0, 1.0)[None, :]
+                cnt = [0.0]
+                Qa = polish(Sa, inst, np.random.default_rng([SEED, N, it, 8]), W, cnt)
+                rec[v] = dict(p=float((Qa == ground).mean()), work=(cnt[0] + R * inst.m) / R, oneoff=0.0, steps=0, t=time.time() - t0)
+                continue
             if v == "polarity":
                 pol = np.zeros(inst.n)
                 np.add.at(pol, (inst.var - 1).ravel(), inst.sg.ravel())
@@ -327,7 +353,7 @@ def bench_instance(N, it, R, alpha, variants, W, hp):
                 oneoff = brockett_macs(inst.K, steps)
                 lam = np.diag(H)[:q]
                 Vq = Th[:, :q]
-            else:
+            else:  # spectral, spectral_br
                 lam_all, U = np.linalg.eigh(L)
                 oneoff = 9.0 * inst.K**3
                 steps = 0
@@ -335,7 +361,10 @@ def bench_instance(N, it, R, alpha, variants, W, hp):
             wts = np.exp(-(lam - lam.min()) / max(tau, 1e-9))
             G = rng_e.standard_normal((R, q)) * wts[None]
             Vs = G @ Vq.T
-            Sa = np.where(Vs >= 0, 1.0, -1.0)
+            if v == "spectral_br":
+                Sa = round_state(Vs[:, 1 : 1 + inst.n] * np.where(Vs[:, :1] >= 0, 1.0, -1.0), inst, np.ones((R, inst.n)))
+            else:
+                Sa = np.where(Vs >= 0, 1.0, -1.0)
             cnt = [0.0]
             Qa = polish(Sa, inst, np.random.default_rng([SEED, N, it, 8]), W, cnt)
             rec[v] = dict(p=float((Qa == ground).mean()), work=(cnt[0] + R * q * inst.K) / R, oneoff=oneoff, steps=steps,
@@ -513,6 +542,78 @@ def cmd_tune(args):
                   "ham", np.round(np.mean(hams, 0), 3).tolist() if hams else "-", flush=True)
 
 
+def cmd_fit(args):
+    """ln P = a - N/xi and ln P = c - gamma ln N; --src '20:eu,30:eu,50:euA,...'; bootstrap over instances."""
+    src = dict((int(a), b) for a, b in (x.split(":") for x in args.src.split(",")))
+    data = {N: load_records(pref, N) for N, pref in src.items()}
+    Ns = sorted(data)
+    methods = [k for k in data[Ns[-1]][0] if all(k in data[N][0] for N in Ns)]
+    rng = np.random.default_rng(1)
+    out = {}
+    for meth in methods:
+        out[meth] = {}
+        for lo, hi in [tuple(int(x) for x in w.split("-")) for w in args.windows.split(",")]:
+            sel = [N for N in Ns if lo <= N <= hi]
+            if len(sel) < 3:
+                continue
+
+            def est(idx):
+                P = np.array([np.mean([data[N][i][meth]["p"] for i in idx[N]]) for N in sel])
+                wts = np.array([max(P[j] * len(idx[N]) * 100, 1.0) for j, N in enumerate(sel)])
+                return _fit_window(np.array(sel), P, wts)
+
+            xi, g, re_, rp_ = est({N: np.arange(len(data[N])) for N in sel})
+            bs = np.array([est({N: rng.integers(0, len(data[N]), len(data[N])) for N in sel})[:2] for _ in range(300)])
+            bx = np.minimum(bs[:, 0], 1e3)
+            out[meth][f"{lo}-{hi}"] = dict(xi=float(xi), xi_lo=float(np.percentile(bx, 16)), xi_hi=float(np.percentile(bx, 84)),
+                                         gamma=float(g), chi2_exp=re_, chi2_pow=rp_)
+        out[meth]["P"] = {N: float(np.mean([r[meth]["p"] for r in data[N]])) for N in Ns}
+        out[meth]["inst"] = {N: len(data[N]) for N in Ns}
+        out[meth]["work"] = {N: float(np.mean([r[meth]["work"] for r in data[N]])) for N in Ns}
+        out[meth]["work_per_success"] = {N: out[meth]["work"][N] / max(out[meth]["P"][N], 1e-9) for N in Ns}
+        out[meth]["local"] = {f"{a}-{b}": (b - a) / np.log(out[meth]["P"][a] / out[meth]["P"][b])
+                              for a, b in zip(Ns[:-1], Ns[1:]) if out[meth]["P"][a] > 0 and out[meth]["P"][b] > 0
+                              and out[meth]["P"][a] != out[meth]["P"][b]}
+    with open(os.path.join(OUT, "euler_fit.json"), "w") as fh:
+        json.dump(out, fh, indent=1, default=float)
+    for meth, d in out.items():
+        print(meth)
+        for k, v in d.items():
+            print("  ", k, {kk: (round(vv, 4) if isinstance(vv, float) else vv) for kk, vv in v.items()} if isinstance(v, dict) else v)
+
+
+def cmd_lanczos(args):
+    """Matvec/MAC cost of an ARPACK (Lanczos) solve for the q lowest eigenpairs of the link matrix."""
+    from scipy.sparse.linalg import LinearOperator, eigsh
+
+    out = {}
+    for N in [int(x) for x in args.Ns.split(",")]:
+        row = {}
+        for q in (1, 4):
+            costs, errs = [], []
+            for it in range(5):
+                f, _ = make_formula("uniform", SEED, N, it, args.alpha)
+                inst = Inst(f)
+                Ls = sp.csr_matrix(inst.L)
+                cnt = [0]
+
+                def mv(v):
+                    cnt[0] += 1
+                    return Ls @ v
+
+                op = LinearOperator(Ls.shape, matvec=mv, dtype=float)
+                w, V = eigsh(op, k=q, which="SA", tol=1e-8)
+                ncv = min(inst.K, max(2 * q + 1, 20))
+                costs.append(cnt[0] * (Ls.nnz + ncv * inst.K))
+                w0, U = np.linalg.eigh(inst.L)
+                errs.append(float(np.linalg.svd(V.T @ U[:, :q], compute_uv=False).min()))
+            row[f"q{q}"] = dict(macs=float(np.mean(costs)), overlap_min=float(np.min(errs)), matvecs=float(np.mean(costs) / (Ls.nnz + ncv * inst.K)))
+        out[N] = row
+        print(N, row)
+    with open(os.path.join(OUT, "euler_lanczos.json"), "w") as fh:
+        json.dump(out, fh, indent=1)
+
+
 def cmd_selftest(args):
     f, _ = make_formula("uniform", SEED, 20, 0, 4.26)
     inst = Inst(f)
@@ -530,7 +631,7 @@ def cmd_selftest(args):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["validate", "tune", "run", "agg", "selftest"])
+    ap.add_argument("cmd", choices=["validate", "tune", "run", "agg", "fit", "lanczos", "selftest"])
     ap.add_argument("--Ns", default="20,30,50")
     ap.add_argument("--bNs", default="20,50")
     ap.add_argument("--T", type=float, default=2.0)
@@ -542,8 +643,10 @@ def main():
     ap.add_argument("--variants", default="kick_flip,euler_triad,euler_sel,grad_only,brockett,spectral")
     ap.add_argument("--out", default="eu")
     ap.add_argument("--hp", default="")
+    ap.add_argument("--src", default="")
+    ap.add_argument("--windows", default="30-100,50-100")
     args = ap.parse_args()
-    dict(validate=cmd_validate, tune=cmd_tune, run=cmd_run, agg=cmd_agg, selftest=cmd_selftest)[args.cmd](args)
+    dict(validate=cmd_validate, tune=cmd_tune, run=cmd_run, agg=cmd_agg, fit=cmd_fit, lanczos=cmd_lanczos, selftest=cmd_selftest)[args.cmd](args)
 
 
 if __name__ == "__main__":
