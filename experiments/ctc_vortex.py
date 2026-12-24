@@ -23,7 +23,7 @@ so the fixed points of T are exactly the ground states, i.e. the solutions (Proo
 Every accepted solution is re-checked (`Q == Q_gs` and `satisfies`), so no false state passes the filter.
 `work` is per start in MAC (1 MAC = 1 unit) with sparse-update accounting (see `FLIP_COST`).
 
-  python3 experiments/ctc_vortex.py selftest | tune | run | agg | fit | oscill
+  python3 experiments/ctc_vortex.py selftest | tune | tunec | run | agg | fit
 """
 from __future__ import annotations
 
