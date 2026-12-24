@@ -1,0 +1,113 @@
+{
+ "20": {
+  "inst": 30,
+  "tw_mean": 14.3,
+  "tw_std": 0.6904105059069325,
+  "tw_min": 13,
+  "tw_max": 15,
+  "log2_cost_mean": 20.447409731654304,
+  "cost_gmean": 1429827.556708412,
+  "w_mean": 9.7,
+  "w_std": 0.4582575694955841,
+  "w_max": 10,
+  "orders": {
+   "minfill": 21,
+   "spectral": 9
+  },
+  "w_by_order": {
+   "minfill": 10.0,
+   "minfill_rev": 10.0,
+   "spectral": 9.7,
+   "frontier": 9.933333333333334
+  }
+ },
+ "30": {
+  "inst": 30,
+  "tw_mean": 20.766666666666666,
+  "tw_std": 0.6674994798166927,
+  "tw_min": 20,
+  "tw_max": 22,
+  "log2_cost_mean": 26.842218699409486,
+  "cost_gmean": 120313117.0871321,
+  "w_mean": 14.2,
+  "w_std": 0.4,
+  "w_max": 15,
+  "orders": {
+   "frontier": 2,
+   "minfill": 6,
+   "spectral": 22
+  },
+  "w_by_order": {
+   "minfill": 15.0,
+   "minfill_rev": 15.0,
+   "spectral": 14.266666666666667,
+   "frontier": 14.766666666666667
+  }
+ },
+ "50": {
+  "inst": 30,
+  "tw_mean": 34.5,
+  "tw_std": 0.991631652042901,
+  "tw_min": 33,
+  "tw_max": 37,
+  "log2_cost_mean": 40.401434662196415,
+  "cost_gmean": 1452257744665.4797,
+  "w_mean": 24.133333333333333,
+  "w_std": 0.339934634239519,
+  "w_max": 25,
+  "orders": {
+   "frontier": 1,
+   "minfill": 4,
+   "spectral": 25
+  },
+  "w_by_order": {
+   "minfill": 25.0,
+   "minfill_rev": 25.0,
+   "spectral": 24.166666666666668,
+   "frontier": 24.7
+  }
+ },
+ "70": {
+  "inst": 30,
+  "tw_mean": 47.46666666666667,
+  "tw_std": 1.0241527663824812,
+  "tw_min": 45,
+  "tw_max": 50,
+  "log2_cost_mean": 53.275583362361,
+  "cost_gmean": 1.0903065687195886e+16,
+  "w_mean": 33.93333333333333,
+  "w_std": 0.24944382578492943,
+  "w_max": 34,
+  "orders": {
+   "frontier": 1,
+   "spectral": 29
+  },
+  "w_by_order": {
+   "minfill": 35.0,
+   "minfill_rev": 35.0,
+   "spectral": 33.96666666666667,
+   "frontier": 34.766666666666666
+  }
+ },
+ "100": {
+  "inst": 30,
+  "tw_mean": 67.9,
+  "tw_std": 1.1647603473104098,
+  "tw_min": 65,
+  "tw_max": 69,
+  "log2_cost_mean": 73.83706876560095,
+  "cost_gmean": 1.687223012950237e+22,
+  "w_mean": 48.86666666666667,
+  "w_std": 0.339934634239519,
+  "w_max": 49,
+  "orders": {
+   "spectral": 30
+  },
+  "w_by_order": {
+   "minfill": 50.0,
+   "minfill_rev": 50.0,
+   "spectral": 48.86666666666667,
+   "frontier": 49.56666666666667
+  }
+ }
+}
