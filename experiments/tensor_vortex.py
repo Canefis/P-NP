@@ -44,6 +44,13 @@ ALPHA = 4.26
 BETA = 0.5
 
 
+def safe_svd(M):
+    try:
+        return svd(M, full_matrices=False, lapack_driver="gesdd")
+    except np.linalg.LinAlgError:
+        return svd(M, full_matrices=False, lapack_driver="gesvd")
+
+
 def macs_svd(m, n):
     return 4.0 * m * n * min(m, n)
 
@@ -292,7 +299,7 @@ class MPS:
         for t in range(pa, pc):
             l, _, r = self.A[t].shape
             M = self.A[t].reshape(l * 2, r)
-            U, S, Vh = svd(M, full_matrices=False, lapack_driver="gesdd")
+            U, S, Vh = safe_svd(M)
             self.cnt[0] += macs_svd(l * 2, r)
             p = S**2
             tot = p.sum()
@@ -373,7 +380,7 @@ class MPS:
         S_prof = []
         for t in range(n - 1):
             l, _, r = tmp.A[t].shape
-            U, S, Vh = svd(tmp.A[t].reshape(l * 2, r), full_matrices=False)
+            U, S, Vh = safe_svd(tmp.A[t].reshape(l * 2, r))
             p = S**2
             p = p / p.sum()
             nz = p[p > 1e-300]
@@ -552,8 +559,11 @@ def cmd_run(args):
     for N in [int(x) for x in args.Ns.split(",")]:
         recs = []
         path = os.path.join(OUT, f"tensor_{args.out}_N{N}_{args.it0}-{args.it1}.json")
+        if os.path.exists(path):
+            with open(path) as fh:
+                recs = json.load(fh)["recs"]
         t0 = time.time()
-        for it in range(args.it0, args.it1):
+        for it in range(args.it0 + len(recs), args.it1):
             recs.append(tn_instance(N, it, args.R, chis, args.beta, W, exact_width=args.max_width, with_exact=not args.no_exact))
             with open(path, "w") as fh:
                 json.dump(dict(N=N, R=args.R, it0=args.it0, beta=args.beta, chis=chis, recs=recs), fh)
@@ -759,6 +769,60 @@ def cmd_chistar(args):
         json.dump(dict(res={str(k): v for k, v in res.items()}, fits={str(k): v for k, v in fits.items()}), fh, indent=1)
 
 
+def load_hybrid(N):
+    """Per-instance records of the section-15 benchmark (same instances), keyed by instance index."""
+    out = {}
+    for fn in sorted(os.listdir(OUT)):
+        if fn.startswith(f"hybrid_hy_N{N}_") and fn.endswith(".json"):
+            with open(os.path.join(OUT, fn)) as fh:
+                d = json.load(fh)
+            for k, r in enumerate(d["recs"]):
+                out[d["it0"] + k] = r
+    return out
+
+
+def cmd_compare(args):
+    """Paired comparison of TN_Solver(chi) with chain_LN and Spec + nc_guided on the same instances."""
+    from hybrid_vortex_solver import restart_p
+    rows = []
+    for N in [int(x) for x in args.Ns.split(",")]:
+        tn = load_by_N(["tn", "tn64"]).get(N, {})
+        hy = load_hybrid(N)
+        chis = sorted(set(k for i in tn.values() for k in i if isinstance(k, int)))
+        for chi in chis:
+            ids = [i for i in sorted(tn) if chi in tn[i] and i in hy]
+            if not ids:
+                continue
+            P = np.array([tn[i][chi]["p"] for i in ids])
+            Wk = np.array([tn[i][chi]["work"] for i in ids])
+            Pg = np.array([tn[i][chi]["p_greedy"] for i in ids])
+            Wg = np.array([tn[i][chi]["work_greedy"] for i in ids])
+            Praw = np.array([tn[i][chi]["p_raw"] for i in ids])
+            row = dict(N=N, chi=chi, inst=len(ids), p=float(P.mean()), p_sem=float(P.std() / np.sqrt(len(ids))), work=float(Wk.mean()),
+                       work_per_success=float(Wk.mean() / max(P.mean(), 1e-12)), p_raw=float(Praw.mean()),
+                       frac_raw_pos=float((Praw > 0).mean()), p_greedy=float(Pg.mean()),
+                       work_greedy_per_success=float(Wg.mean() / max(Pg.mean(), 1e-12)),
+                       err=float(np.mean([tn[i][chi]["err_total"] for i in ids])),
+                       build_abs=float(np.mean([tn[i][chi]["w_build"] for i in ids]) * 100.0),
+                       marg=float(np.mean([tn[i][chi]["w_sample"] + tn[i][chi]["w_polish"] for i in ids])))
+            row["best_case_per_success"] = row["build_abs"] + row["marg"] / max(row["p"], 1e-12)
+            for base in ("chain_LN", "spec_ncguided", "nc_guided", "spec_LN"):
+                Pb = np.array([hy[i][base]["p"] for i in ids])
+                Wb = np.array([hy[i][base]["work"] for i in ids])
+                row[f"{base}_p"] = float(Pb.mean())
+                row[f"{base}_wps"] = float(Wb.mean() / max(Pb.mean(), 1e-12))
+                dP = P - Pb
+                row[f"dP_vs_{base}"] = (float(dP.mean()), float(dP.std() / np.sqrt(len(ids))))
+                gain = P - restart_p(Pb, Wb, Wk)
+                row[f"gain_vs_{base}"] = (float(gain.mean()), float(gain.std() / np.sqrt(len(ids))))
+            rows.append(row)
+            print(N, chi, len(ids), "P %.3f+-%.3f  w/P %.2e  raw %.4f  greedy %.2f | chain_LN P %.3f w/P %.1e  spec_nc P %.3f w/P %.1e | dP(chain) %+.3f+-%.3f gain(chain) %+.3f+-%.3f  gain(spec_nc) %+.3f+-%.3f" % (
+                row["p"], row["p_sem"], row["work_per_success"], row["p_raw"], row["p_greedy"], row["chain_LN_p"], row["chain_LN_wps"],
+                row["spec_ncguided_p"], row["spec_ncguided_wps"], *row["dP_vs_chain_LN"], *row["gain_vs_chain_LN"], *row["gain_vs_spec_ncguided"]), flush=True)
+    with open(os.path.join(OUT, "tensor_compare.json"), "w") as fh:
+        json.dump(rows, fh, indent=1)
+
+
 def cmd_selftest(args):
     W = load_weights()
     f, _ = make_formula("uniform", SEED, 14, 0, ALPHA)
@@ -866,6 +930,9 @@ def main():
     f.add_argument("--windows", default="30-100,50-100")
     f.add_argument("--tag", default="tn")
     f.set_defaults(fn=cmd_fit)
+    cp = sub.add_parser("compare")
+    cp.add_argument("--Ns", default="20,30,50,70,100")
+    cp.set_defaults(fn=cmd_compare)
     c = sub.add_parser("chistar")
     c.add_argument("--prefixes", default="ladder,ladder256,tn,tn64")
     c.add_argument("--eps", default="0.3,0.1,0.03")
