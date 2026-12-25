@@ -447,8 +447,25 @@ def curve_cut(t_sol, solved, smax, cands):
 def cmd_wtune(args):
     W = None
     out = {}
+    path = os.path.join(OUT, "evolve_wtune.json")
+    old = json.load(open(path)) if os.path.exists(path) else {}
     for N in [int(x) for x in args.Ns.split(",")]:
         its = list(range(args.nit))
+        if args.luby_only:
+            res = old[str(N)]
+            for u in [int(N * f) for f in (10, 30)]:
+                ps, ws = [], []
+                for it in its:
+                    inst = get_instance(VSEED, N, it, args.R)
+                    _, info = run_walk(inst, BASE_WSAT, np.random.default_rng([VSEED, N, it, 6]), 100 * N, restart=("luby", u))
+                    ps.append(info["solved"].mean())
+                    ws.append(info["cost17"].mean())
+                res[f"luby_{u}"] = dict(p=float(np.mean(ps)), work17=float(np.mean(ws)))
+            best_l = min([k for k in res if k.startswith("luby_") and k != "luby_best"], key=lambda k: res[k]["work17"] / max(res[k]["p"], 1e-9))
+            res["luby_best"] = int(best_l.split("_")[1])
+            out[N] = res
+            print(res, flush=True)
+            continue
         T, S = [], []
         for it in its:
             inst = get_instance(VSEED, N, it, args.R)
@@ -474,12 +491,10 @@ def cmd_wtune(args):
             ps.append(info["solved"].mean())
             ws.append(info["cost17"].mean())
         res["fixed"] = dict(p=float(np.mean(ps)), work17=float(np.mean(ws)))
-        best_l = min([k for k in res if k.startswith("luby")], key=lambda k: res[k]["work17"] / max(res[k]["p"], 1e-9))
+        best_l = min([k for k in res if k.startswith("luby_") and k != "luby_best"], key=lambda k: res[k]["work17"] / max(res[k]["p"], 1e-9))
         res["luby_best"] = int(best_l.split("_")[1])
         out[N] = res
         print(res, flush=True)
-    path = os.path.join(OUT, "evolve_wtune.json")
-    old = json.load(open(path)) if os.path.exists(path) else {}
     old.update({str(k): v for k, v in out.items()})
     json.dump(old, open(path, "w"), indent=1)
 
@@ -545,75 +560,113 @@ def cmd_run(args):
                 print(N, it, f"{time.time() - t0:.0f}s", {k: (round(v["p"], 3), "%.1e" % v["work17"], round(v["t"], 1)) for k, v in recs[-1].items()}, flush=True)
 
 
-def load_records(prefix, N):
-    recs = []
-    for fn in sorted(os.listdir(OUT)):
-        if fn.startswith(f"evolve_{prefix}_N{N}_") and fn.endswith(".json"):
-            recs += json.load(open(os.path.join(OUT, fn)))["recs"]
-    return recs
+def load_all(prefixes, N):
+    """{instance index: merged record} over several result prefixes (hybrids are run on fewer instances)."""
+    out = {}
+    for prefix in prefixes.split(","):
+        for fn in sorted(os.listdir(OUT)):
+            if fn.startswith(f"evolve_{prefix}_N{N}_") and fn.endswith(".json"):
+                d = json.load(open(os.path.join(OUT, fn)))
+                for k, r in enumerate(d["recs"]):
+                    out.setdefault(d["it0"] + k, {}).update(r)
+    return out
+
+
+def budget_p(rec, B):
+    """Fraction of starts solved within B steps (valid for methods without restarts: the trajectory up to B is unchanged)."""
+    t = np.array(rec["t_sol"])
+    return float(((t >= 0) & (t <= B)).mean())
 
 
 def cmd_agg(args):
     rows = []
     for N in [int(x) for x in args.Ns.split(",")]:
-        recs = load_records(args.out, N)
+        recs = load_all(args.out, N)
         if not recs:
             continue
-        row = dict(N=N, inst=len(recs))
-        for k in recs[0]:
-            P = np.array([r[k]["p"] for r in recs])
-            W17 = np.array([r[k]["work17"] for r in recs])
-            Wc = np.array([r[k]["work_cl"] for r in recs])
-            T = np.array([r[k]["t"] for r in recs])
-            row[k] = dict(p=float(P.mean()), p_sem=float(P.std() / np.sqrt(len(P))), work17=float(W17.mean()),
-                          wps17=float(W17.mean() / max(P.mean(), 1e-12)), work_cl=float(Wc.mean()),
-                          wps_cl=float(Wc.mean() / max(P.mean(), 1e-12)), steps=float(np.mean([r[k]["steps"] for r in recs])),
-                          cpu_per_start=float(T.mean() / 100), n_ins=float(np.mean([r[k]["n_ins"] for r in recs])),
-                          best_u_mean=float(np.mean([r[k]["best_u_mean"] for r in recs])))
-            if "walk_cl" in recs[0]:
-                Pb = np.array([r["walk_cl"]["p"] for r in recs])
-                dp = P - Pb
-                row[k]["dP_vs_walk_cl"] = [float(dp.mean()), float(dp.std() / np.sqrt(len(dp)))]
+        row = dict(N=N)
+        methods = sorted({k for r in recs.values() for k in r})
+        for k in methods:
+            its = sorted(i for i, r in recs.items() if k in r)
+            rr = [recs[i][k] for i in its]
+            P = np.array([r["p"] for r in rr])
+            W17 = np.array([r["work17"] for r in rr])
+            Wc = np.array([r["work_cl"] for r in rr])
+            T = np.array([r["t"] for r in rr])
+            d = dict(inst=len(its), p=float(P.mean()), p_sem=float(P.std() / np.sqrt(len(P))), work17=float(W17.mean()),
+                     wps17=float(W17.mean() / max(P.mean(), 1e-12)), work_cl=float(Wc.mean()),
+                     wps_cl=float(Wc.mean() / max(P.mean(), 1e-12)), steps=float(np.mean([r["steps"] for r in rr])),
+                     cpu_per_start=float(np.median(T) / 100), n_ins=float(np.mean([r["n_ins"] for r in rr])),
+                     best_u_mean=float(np.mean([r["best_u_mean"] for r in rr])))
+            for kb in (10, 30):
+                d[f"p_B{kb}N"] = float(np.mean([budget_p(r, kb * N) for r in rr])) if not k.startswith("wsat_f") and not k.startswith("wsat_l") else None
+            if "walk_cl" in recs[its[0]] and all("walk_cl" in recs[i] for i in its):
+                for base in ("walk_cl", "wsat_skc"):
+                    Pb = np.array([recs[i][base]["p"] for i in its])
+                    dp = P - Pb
+                    d[f"dP_vs_{base}"] = [float(dp.mean()), float(dp.std() / np.sqrt(len(dp)))]
+                    Wb = np.array([recs[i][base]["work17"] for i in its])
+                    d[f"wps17_{base}_same_inst"] = float(Wb.mean() / max(Pb.mean(), 1e-12))
+            row[k] = d
         rows.append(row)
-        print(N, len(recs), {k: (round(v["p"], 4), "%.2e" % v["wps17"], "%.2e" % v["wps_cl"]) for k, v in row.items() if isinstance(v, dict)})
-    json.dump(rows, open(os.path.join(OUT, f"evolve_{args.out}_agg.json"), "w"), indent=1)
+        print(N, {k: (v["inst"], round(v["p"], 4), "%.2e" % v["wps17"], "%.2e" % v["wps_cl"]) for k, v in row.items() if isinstance(v, dict)})
+    json.dump(rows, open(os.path.join(OUT, "evolve_agg.json"), "w"), indent=1)
 
 
 def cmd_fit(args):
     Ns = [int(x) for x in args.Ns.split(",")]
-    data = {N: load_records(args.out, N) for N in Ns}
+    data = {N: load_all(args.out, N) for N in Ns}
+    methods = sorted({k for N in Ns for r in data[N].values() for k in r})
     rng = np.random.default_rng(1)
     out = {}
-    for meth in data[Ns[-1]][0]:
+    for meth in methods:
         out[meth] = {}
+        have = {N: sorted(i for i, r in data[N].items() if meth in r) for N in Ns}
+        use = [N for N in Ns if len(have[N]) >= 15]
+        Pm = {N: float(np.mean([data[N][i][meth]["p"] for i in have[N]])) for N in use}
+        Wm = {N: float(np.mean([data[N][i][meth]["work17"] for i in have[N]])) for N in use}
+        Wc = {N: float(np.mean([data[N][i][meth]["work_cl"] for i in have[N]])) for N in use}
+        out[meth]["inst"] = {N: len(have[N]) for N in Ns}
+        out[meth]["P"] = Pm
+        out[meth]["wps17"] = {N: Wm[N] / max(Pm[N], 1e-12) for N in use}
+        out[meth]["wps_cl"] = {N: Wc[N] / max(Pm[N], 1e-12) for N in use}
         for lo, hi in [tuple(int(x) for x in w.split("-")) for w in args.windows.split(",")]:
-            sel = [N for N in Ns if lo <= N <= hi]
+            sel = [N for N in use if lo <= N <= hi]
             if len(sel) < 3:
                 continue
 
             def est(idx):
-                Pm = np.array([np.mean([data[N][i][meth]["p"] for i in idx[N]]) for N in sel])
-                if (Pm <= 0).any():
+                P_ = np.array([np.mean([data[N][have[N][i]][meth]["p"] for i in idx[N]]) for N in sel])
+                if (P_ <= 0).any() or (P_ >= 1).any():
                     return np.nan, np.nan, 0, 0
-                wts = np.array([max(Pm[j] * len(idx[N]) * 100, 1.0) for j, N in enumerate(sel)])
-                return _fit_window(np.array(sel), Pm, wts)
+                wts = np.array([max(P_[j] * len(idx[N]) * 100, 1.0) for j, N in enumerate(sel)])
+                return _fit_window(np.array(sel), P_, wts)
 
-            xi, g, _, _ = est({N: np.arange(len(data[N])) for N in sel})
-            bs = np.array([est({N: rng.integers(0, len(data[N]), len(data[N])) for N in sel})[:2] for _ in range(300)])
+            xi, g, ce, cp = est({N: np.arange(len(have[N])) for N in sel})
+            bs = np.array([est({N: rng.integers(0, len(have[N]), len(have[N])) for N in sel})[:2] for _ in range(300)])
             bx = np.minimum(bs[:, 0], 1e3)
-            out[meth][f"{lo}-{hi}"] = dict(xi=float(xi), xi_lo=float(np.nanpercentile(bx, 16)), xi_hi=float(np.nanpercentile(bx, 84)), gamma=float(g))
-        Pm = {N: float(np.mean([r[meth]["p"] for r in data[N]])) for N in Ns}
-        Wm = {N: float(np.mean([r[meth]["work17"] for r in data[N]])) for N in Ns}
-        Wc = {N: float(np.mean([r[meth]["work_cl"] for r in data[N]])) for N in Ns}
-        out[meth]["P"] = Pm
-        out[meth]["wps17"] = {N: Wm[N] / max(Pm[N], 1e-12) for N in Ns}
-        out[meth]["wps_cl"] = {N: Wc[N] / max(Pm[N], 1e-12) for N in Ns}
-        for lo, hi in [tuple(int(x) for x in w.split("-")) for w in args.windows.split(",")]:
-            sel = [N for N in Ns if lo <= N <= hi and Pm[N] > 0]
-            if len(sel) >= 3:
-                out[meth][f"slope17_{lo}-{hi}"] = float(np.polyfit(sel, [np.log(out[meth]["wps17"][N]) for N in sel], 1)[0])
-                out[meth][f"slope_cl_{lo}-{hi}"] = float(np.polyfit(sel, [np.log(out[meth]["wps_cl"][N]) for N in sel], 1)[0])
-    json.dump(out, open(os.path.join(OUT, f"evolve_{args.out}_fit.json"), "w"), indent=1, default=float)
+            out[meth][f"xi_{lo}-{hi}"] = dict(xi=float(xi), xi_lo=float(np.nanpercentile(bx, 16)), xi_hi=float(np.nanpercentile(bx, 84)), gamma=float(g),
+                                              chi2_exp=float(ce), chi2_pow=float(cp))
+            lw = np.array([np.log(out[meth]["wps17"][N]) for N in sel])
+            sn = np.array(sel, dtype=float)
+            cf_e = np.polyfit(sn, lw, 1)
+            cf_p = np.polyfit(np.log(sn), lw, 1)
+            out[meth][f"cost_fit_{lo}-{hi}"] = dict(exp_rate=float(cf_e[0]), exp_rss=float(((lw - np.polyval(cf_e, sn)) ** 2).sum()),
+                                                    pow_exponent=float(cf_p[0]), pow_rss=float(((lw - np.polyval(cf_p, np.log(sn))) ** 2).sum()))
+            out[meth][f"slope17_{lo}-{hi}"] = float(np.polyfit(sel, [np.log(out[meth]["wps17"][N]) for N in sel], 1)[0])
+            out[meth][f"slope_cl_{lo}-{hi}"] = float(np.polyfit(sel, [np.log(out[meth]["wps_cl"][N]) for N in sel], 1)[0])
+        # budget-limited curves P(B = kN): the decay rate at a fixed number of flips per variable
+        if not meth.startswith("wsat_f") and not meth.startswith("wsat_l"):
+            for kb in (10, 30):
+                Pb = {N: float(np.mean([budget_p(data[N][i][meth], kb * N) for i in have[N]])) for N in use}
+                out[meth][f"P_B{kb}N"] = Pb
+                for lo, hi in [tuple(int(x) for x in w.split("-")) for w in args.windows.split(",")]:
+                    sel = [N for N in use if lo <= N <= hi and 0 < Pb[N] < 1]
+                    if len(sel) >= 3 and len(sel) == len([N for N in use if lo <= N <= hi]):
+                        wts = np.array([max(Pb[N] * len(have[N]) * 100, 1.0) for N in sel])
+                        xi, g, _, _ = _fit_window(np.array(sel), np.array([Pb[N] for N in sel]), wts)
+                        out[meth][f"xi_B{kb}N_{lo}-{hi}"] = dict(xi=float(xi), gamma=float(g))
+    json.dump(out, open(os.path.join(OUT, "evolve_fit.json"), "w"), indent=1, default=float)
     for meth, d in out.items():
         print(meth)
         for k, v in d.items():
@@ -682,6 +735,7 @@ def main():
     w.add_argument("--Ns", default="30,50,100,150,200")
     w.add_argument("--nit", type=int, default=4)
     w.add_argument("--R", type=int, default=100)
+    w.add_argument("--luby-only", action="store_true", dest="luby_only")
     r = sub.add_parser("run")
     r.add_argument("--Ns", default="30,50")
     r.add_argument("--it0", type=int, default=0)
@@ -691,11 +745,11 @@ def main():
     r.add_argument("--out", default="bench")
     a = sub.add_parser("agg")
     a.add_argument("--Ns", default="30,50,100,150,200")
-    a.add_argument("--out", default="bench")
+    a.add_argument("--out", default="bench,hyb")
     f = sub.add_parser("fit")
     f.add_argument("--Ns", default="30,50,100,150,200")
     f.add_argument("--windows", default="30-100,50-100,50-200,100-200")
-    f.add_argument("--out", default="bench")
+    f.add_argument("--out", default="bench,hyb")
     t = sub.add_parser("timing")
     t.add_argument("--Ns", default="50,100")
     t.add_argument("--nit", type=int, default=3)
