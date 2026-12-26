@@ -15,7 +15,7 @@ import subprocess
 import sys
 import time
 
-QUERY = "power.draw,clocks.sm,clocks.mem,temperature.gpu,utilization.gpu"
+QUERY = "power.draw,clocks.sm,clocks.mem,temperature.gpu,utilization.gpu,power.limit"
 
 
 def sample():
@@ -79,7 +79,7 @@ def main():
         cols = list(zip(*samples))
         mean = [sum(c) / len(c) for c in cols]
         res.update(power_W=round(mean[0], 1), sm_MHz=round(mean[1]), mem_MHz=round(mean[2]), temp_C=round(mean[3], 1),
-                   util=round(mean[4]), n_samples=len(samples))
+                   util=round(mean[4]), power_limit_W=round(mean[5]), n_samples=len(samples))
         if res.get("poolside_THs"):
             res["poolside_TH_per_W"] = round(res["poolside_THs"] / mean[0], 4)
     log = open(base + ".miner.log", errors="replace").read()
@@ -91,7 +91,7 @@ def main():
             break
     if "miner_TMAC_s" in res and samples:
         res["miner_TH_per_W"] = round(res["miner_TMAC_s"] / res["power_W"], 4)
-    rates = re.findall(r"(\d{3}(?:\.\d+)?)\s*TH/s", log)
+    rates = re.findall(r"(\d{3}(?:\.\d+)?)\s*(?:TH/s|TMAC/s)", log)
     if rates:
         res["miner_reported_last"] = rates[-5:]
     with open(base + ".json", "w") as f:
