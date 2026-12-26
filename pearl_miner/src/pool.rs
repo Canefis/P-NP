@@ -14,6 +14,8 @@ use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 
 pub const MAX_LINE: usize = 256 * 1024;
+/// Pearl Gateway's miner RPC accepts longer lines (`READER_BUFFER_LIMIT`); V4 proofs at K=4096 need them.
+const GATEWAY_MAX_LINE: usize = 1024 * 1024;
 /// Responses kept for ids nobody asked about (a well-behaved pool only answers our own requests).
 const MAX_RESPONSES: usize = 256;
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
@@ -299,7 +301,8 @@ impl Pool {
         } else {
             Self::frame(id, "mining.submit", &json!({"job_id":job_id,"plain_proof":wire}))?
         };
-        ensure!(f.len() <= MAX_LINE, "submit exceeds documented {MAX_LINE}-byte frame limit");
+        let limit = self.max_line();
+        ensure!(f.len() <= limit, "submit exceeds documented {limit}-byte frame limit");
         self.write_frame(&f)?;
         let stats = SubmitStats {
             proof_compression: self.compression().into(),
@@ -309,6 +312,10 @@ impl Pool {
             wire_reduction_percent: if proof_b64_len > 0 { (1.0 - wire.len() as f64 / proof_b64_len as f64) * 100.0 } else { 0.0 },
         };
         Ok((id, stats))
+    }
+
+    fn max_line(&self) -> usize {
+        if self.gateway.is_some() { GATEWAY_MAX_LINE } else { MAX_LINE }
     }
 
     /// Read for up to `timeout`, then process every complete line.
