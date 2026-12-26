@@ -1,0 +1,23 @@
+{"miner": "pearl_miner", "shape_m_n_k": [1600, 69632, 4096], "THs": 233.69, "power_W": 475, "sm_MHz": 2873, "mem_MHz": 15301, "seconds": 180, "accepted": 16, "poolside_THs": 261, "rel_err_1sigma": 0.26}
+{"miner": "pearl_miner", "shape_m_n_k": [1600, 69632, 4096], "THs": 232.27, "power_W": 475, "sm_MHz": 2875, "mem_MHz": 15301, "seconds": 300, "accepted": 73, "poolside_THs": 247, "rel_err_1sigma": 0.12}
+{"miner": "pearl_miner", "shape_m_n_k": [1600, 69632, 8192], "THs": 239.03, "power_W": 475, "sm_MHz": 2862, "mem_MHz": 15301, "seconds": 90, "accepted": 3, "poolside_THs": 307, "rel_err_1sigma": 0.71}
+{"miner": "pearl_miner", "shape_m_n_k": [3200, 69632, 4096], "THs": 237.14, "power_W": 475, "sm_MHz": 2886, "mem_MHz": 15301, "seconds": 90, "accepted": 3, "poolside_THs": 382, "rel_err_1sigma": 0.71}
+{"miner": "pearl_miner", "shape_m_n_k": [3200, 69632, 8192], "THs": 240.68, "power_W": 475, "sm_MHz": 2886, "mem_MHz": 15301, "seconds": 90, "accepted": 6, "poolside_THs": 1044, "rel_err_1sigma": 0.5}
+{"miner": "pearl_miner", "shape_m_n_k": [1600, 139264, 8192], "THs": 241.19, "power_W": 475, "sm_MHz": 2860, "mem_MHz": 15301, "seconds": 90, "accepted": 1, "poolside_THs": 0, "rel_err_1sigma": null}
+{"miner": "pearl_miner (earlier sweep)", "shape_m_n_k": [1600, 17408, 4096], "THs": 225.1, "power_W": 475}
+{"miner": "pearl_miner (earlier sweep)", "shape_m_n_k": [1600, 34816, 4096], "THs": 228.5, "power_W": 475}
+{"miner": "pearl_miner (earlier sweep)", "shape_m_n_k": [1600, 69632, 4096], "THs": 231.3, "power_W": 475}
+{"miner": "pearl_miner (earlier sweep)", "shape_m_n_k": [3200, 34816, 4096], "THs": 231.6, "power_W": 475}
+{"miner": "pearl_miner (earlier sweep)", "shape_m_n_k": [1600, 69632, 2048], "THs": 222.4, "power_W": 475}
+{"miner": "pearl_miner (earlier sweep)", "shape_m_n_k": [1600, 17408, 1024], "THs": 182.0, "power_W": 475}
+{"miner": "blackwell_pearl_miner (upstream V4, 0949556)", "shape_m_n_k": [160, 256, 1024], "THs": 0.022, "power_W": 91, "accepted": 0}
+{"miner": "Danusha 0.2.10 (--v4-m/n/k/batches, offline)", "shape_m_n_k": [16384, 16384, 4096], "THs": 194.5, "power_W": 475, "sm_MHz": 2727, "mem_MHz": 15301, "verify_plain_proof": "16/16"}
+{"miner": "Danusha 0.2.10 (--v4-m/n/k/batches, offline)", "shape_m_n_k": [65536, 65536, 1024], "THs": 180.2, "power_W": 475, "sm_MHz": 2765, "mem_MHz": 15301, "verify_plain_proof": "16/16"}
+{"miner": "Danusha 0.2.10 (--v4-m/n/k/batches, offline)", "shape_m_n_k": [32768, 32768, 4096], "THs": 201.9, "power_W": 475, "sm_MHz": 2715, "mem_MHz": 15301, "verify_plain_proof": "16/16"}
+{"miner": "Danusha 0.2.10 (--v4-m/n/k/batches, offline)", "shape_m_n_k": [65536, 16384, 4096], "THs": 193.5, "power_W": 475, "sm_MHz": 2736, "mem_MHz": 15301, "verify_plain_proof": "16/16"}
+{"miner": "Danusha 0.2.10 (--v4-m/n/k/batches, offline)", "shape_m_n_k": [16384, 16384, 8192], "THs": 202.8, "power_W": 475, "sm_MHz": 2723, "mem_MHz": 15301, "verify_plain_proof": "16/16"}
+{"miner": "Danusha 0.2.10", "shape_m_n_k": [16384, 65536, 4096], "error": "v4_gpu_prep_and_scan_fp8 failed: 801"}
+{"miner": "Danusha 0.2.10", "shape_m_n_k": [32768, 32768, 8192], "error": "v4_gpu_prep_and_scan_fp8 failed: 801"}
+{"miner": "Danusha 0.2.10", "shape_m_n_k": [32768, 32768, 16384], "error": "v4_gpu_prep_and_scan_fp8 failed: 801"}
+{"miner": "Danusha 0.2.10", "shape_m_n_k": [8192, 32768, 16384], "error": "v4_gpu_prep_and_scan_fp8 failed: 801"}
+{"miner": "Cyberminer 0.4.0", "error": "scanner rejects RTX 5090 (supports 5060, 5060 Ti, 5070, 5070 Ti, 5080)"}

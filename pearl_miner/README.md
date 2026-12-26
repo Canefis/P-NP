@@ -105,15 +105,38 @@ cargo build --release --locked
 
 The gateway handles upstream Stratum and block proving. The miner polls
 `getMiningInfo`, validates the ancestor chain and uses the immediate parent to
-commit B. Each attempt builds a fresh A and runs f780 on a dense 160 × 256 × 1024
-job with 16 × 32 lottery tiles. The official V4 verifier checks each candidate at
-the share target before `submitPlainProof`. The console and `--stop-after-shares`
-count gateway queue acknowledgements. Check the gateway for final pool or node acceptance.
+commit B. B is built once per parent block. Each attempt writes a new nonce into
+the first 16 codes of A, which changes A's Merkle root, its noise and the jackpot key,
+then quantizes A on the GPU (`kernels/v4prep.cu`) and runs f780 with 16 × 32 lottery
+tiles. The official V4 verifier checks each candidate at the share target before
+`submitPlainProof`. The console and `--stop-after-shares` count gateway queue
+acknowledgements. Check the gateway for final pool or node acceptance.
 
-This is a small correctness profile. Local tests cover job refresh, GPU search,
-submission to a simulated gateway and independent replay of the serialized proof.
-Public testnet acceptance remains unverified. Use separate processes for V4 gateways
-and V2/V3 Stratum endpoints.
+The default job is 1600 × 69632 × 4096 on an RTX 5090 (170 SMs); `BPM_FP8_SHAPE=M,N,K`
+overrides it. Longer K costs more
+in block proving: on a 4-core VM the gateway's proof step took 56 s and 10.5 GB at
+K = 4096, and ran out of 15 GB at K = 16384.
+
+Before mining, the miner checks on the GPU that the quantizer matches zk-pow byte for
+byte and that f780 reproduces the reference tickets. `bench/mockgateway.py` serves jobs
+for local runs, and `bench/run_fp8.sh` wraps one measured run. Public testnet acceptance
+remains unverified. Use separate processes for V4 gateways and V2/V3 Stratum endpoints.
+
+### Measured on an RTX 5090
+
+One Clore card, host settings core offset +150 MHz, memory offset +1500 MHz, power limit
+475 W; under load SM 2720–2890 MHz, memory 15301 MHz. 1 TH = 10¹² MACs, the unit of the
+V4 difficulty rule. Raw rows: `bench/results_rtx5090_fp8_2026-12-26/`.
+
+| Miner | Shape M × N × K | TH/s | Board power | How measured |
+| --- | --- | ---: | ---: | --- |
+| this miner (default) | 1600 × 69632 × 4096 | 232–234 | 475 W | mock gateway, 300 s, 73/73 proofs verified |
+| this miner | 1600 × 139264 × 8192 | 241 | 475 W | mock gateway, 90 s |
+| Danusha 0.2.10, best shape | 16384 × 16384 × 8192 | 203 | 475 W | its offline benchmark, 16/16 proofs verified |
+| upstream `bpm` V4 (0949556) | 160 × 256 × 1024 | 0.022 | 91 W | mock gateway, no share found |
+
+Cyberminer 0.4.0 refuses the RTX 5090. Danusha was not run against a pool, so its figure
+is its own benchmark's, with a 1 % developer fee not deducted.
 
 ## Requirements
 
