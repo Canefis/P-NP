@@ -46,6 +46,12 @@
 #ifndef K780_MID
 #define K780_MID 1
 #endif
+// 0: the base of the extra A row is held in registers (one value spills, 4 B of local memory).
+// 1: derived from the warp's own A row, warps 0 and 4 build it. 2: derived at each use, warps 0 and 5.
+// 1 and 2 compile without any spill.
+#ifndef K780_XB
+#define K780_XB 0
+#endif
 // Every variant of the library gets its own namespace and launch symbol.
 #ifndef K780_NS
 #define K780_NS k780
@@ -57,6 +63,7 @@
 namespace K780_NS {
 constexpr int P0 = K780_P0, P1 = K780_P1, P2 = K780_P2, P3 = K780_P3, P4 = K780_P4, P5 = K780_P5, P6 = K780_P6, P7 = K780_P7, PL = K780_PL;
 constexpr bool MIDX = K780_MID;
+constexpr int XB = K780_XB, XW = XB == 1 ? 4 : 5;
 constexpr int BM = 160, BN = 256, WM = 80, WN = 64, MI = WM / 16, NJ = WN / 8, NT = 256;
 constexpr int FA = BM / 16, FB = BN / 16, FR = FA + FB, RQ = (FR + 7) / 8;
 constexpr int BASA = FA * 2048, BASB = FB * 2048, STG = FR * 512, TRACE = NT * 16 * 4;
@@ -140,11 +147,11 @@ __device__ __forceinline__ void body(const Params &p) {
   const uint32_t cmask = (lane / 4 == 7) ? 0xffffffffu : 0u;
   // Rebuild roles: q0 own A fragment, q1/q2 own B fragment pairs, q3 extra A row (warps 0 and 5).
   const int fOwnA = wr * MI + wc, fExtra = wr * MI + 4;
-  const unsigned xq = (warp == 0 || warp == 5) ? 1u : 0u, nxq = xq ^ 1u;
+  const unsigned xq = (warp == 0 || warp == XW) ? 1u : 0u, nxq = xq ^ 1u;
   unsigned rbase[RQ], roff[RQ];
 #pragma unroll
   for (int q = 0; q < RQ; ++q) {
-    const int f = q == 0 ? fOwnA : q == 1 ? FA + wc * (NJ / 2) + wr * 2 : q == 2 ? FA + wc * (NJ / 2) + wr * 2 + 1 : ((warp == 0 || warp == 5) ? fExtra : FR);
+    const int f = q == 0 ? fOwnA : q == 1 ? FA + wc * (NJ / 2) + wr * 2 : q == 2 ? FA + wc * (NJ / 2) + wr * 2 + 1 : ((warp == 0 || warp == XW) ? fExtra : FR);
     rbase[q] = f < FA ? sa(sm + OFF_BA) + f * 2048 : sa(sm + OFF_BB) + (f < FR ? f - FA : 0) * 2048;
     roff[q] = f * 512 + lane * 16;
   }
@@ -153,8 +160,10 @@ __device__ __forceinline__ void body(const Params &p) {
     return ldpair(pbase + idx * 32 + lane);
   };
   unsigned aoff[MI], boff[NJ / 2];
-#define RB(q) ((q) == 2 ? rbase[1] + 2048u : rbase[q])
-#define RO(q) ((q) == 2 ? roff[1] + 512u : roff[q])
+// Only the warps with xq access memory through q = 3.
+#define XROW(s) (XB == 1 ? (unsigned)(MI - 1) * (s) : (unsigned)(MI - 1 - wc) * (s))
+#define RB(q) ((q) == 2 ? rbase[1] + 2048u : (q) == 3 && XB ? rbase[0] + XROW(2048) : rbase[q])
+#define RO(q) ((q) == 2 ? roff[1] + 512u : (q) == 3 && XB ? roff[0] + XROW(512) : roff[q])
 #define BO(jp) (((jp) & 1) ? boff[(jp) - 1] + 512u : boff[jp])
 #pragma unroll
   for (int k = 0; k < MI; ++k) aoff[k] = (wr * MI + (k == 0 ? wc : ((k - 1) < wc ? k - 1 : k))) * 512 + lane * 16;
