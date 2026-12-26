@@ -1,0 +1,3 @@
+[submodule "pearl_miner/third_party/pearl"]
+	path = pearl_miner/third_party/pearl
+	url = https://github.com/pearl-research-labs/pearl

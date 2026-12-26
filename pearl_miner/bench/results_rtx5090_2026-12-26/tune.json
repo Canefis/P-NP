@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "gpu": "NVIDIA GeForce RTX 5090",
+      "driver": "620.70.06",
+      "library": "afbb984b890115a8",
+      "k": 65536,
+      "power_limit_w": 480.0,
+      "variant": "u6",
+      "measured_unix": 1798293649,
+      "results": [
+        {
+          "name": "u6",
+          "ms": 171.55068969726562,
+          "relative": 1.0,
+          "error": 0.0,
+          "valid": true,
+          "samples": 73
+        },
+        {
+          "name": "w5q21",
+          "ms": 171.56822204589844,
+          "relative": 0.9998027086257935,
+          "error": 0.00017615692923107556,
+          "valid": true,
+          "samples": 73
+        },
+        {
+          "name": "u6-rep2",
+          "ms": 171.59791564941406,
+          "relative": 1.0003355741500854,
+          "error": 0.0001709662148391702,
+          "valid": true,
+          "samples": 73
+        },
+        {
+          "name": "sw0r4",
+          "ms": 171.63853454589844,
+          "relative": 1.000565528869629,
+          "error": 0.00015077099621595358,
+          "valid": true,
+          "samples": 73
+        },
+        {
+          "name": "sw6r4",
+          "ms": 174.91014099121094,
+          "relative": 1.0329669713974,
+          "error": 0.0,
+          "valid": true,
+          "samples": 1
+        },
+        {
+          "name": "sw6",
+          "ms": 172.33084106445312,
+          "relative": 1.0046613216400146,
+          "error": 0.00019395474629941434,
+          "valid": true,
+          "samples": 73
+        },
+        {
+          "name": "sw2",
+          "ms": 171.67327880859375,
+          "relative": 1.001110553741455,
+          "error": 0.00016360819485837524,
+          "valid": true,
+          "samples": 73
+        },
+        {
+          "name": "sw1",
+          "ms": 171.53689575195312,
+          "relative": 0.9998765587806702,
+          "error": 0.0001860309701329591,
+          "valid": true,
+          "samples": 73
+        }
+      ]
+    }
+  ]
+}
