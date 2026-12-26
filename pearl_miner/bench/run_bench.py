@@ -53,7 +53,7 @@ def main():
         while time.monotonic() - t0 < a.seconds + 90:
             time.sleep(1)
             now = time.monotonic()
-            if first_share is None and os.path.exists(base + ".shares"):
+            if first_share is None and os.path.getsize(base + ".shares") > 0:
                 first_share = now
             if first_share is not None:
                 if now - first_share >= a.warmup:
