@@ -150,6 +150,8 @@ fn self_test(device: i32) -> Result<()> {
     let bad: Vec<&str> = (0..m.valid.len()).filter(|&i| !m.valid[i]).map(|i| kernels::VARIANTS[i].0).collect();
     ensure!(bad.is_empty(), "kernel 780 variants with wrong results: {}", bad.join(", "));
     println!("kernel 780: {} variants agree with the default ({} hits compared)", m.valid.len(), m.hits);
+    fp8::check_gpu()?;
+    println!("FP8 kernels: quantizer and reference tickets bit-exact");
     println!("self-test passed");
     Ok(())
 }

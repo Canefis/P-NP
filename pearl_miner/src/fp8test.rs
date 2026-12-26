@@ -146,33 +146,6 @@ impl F780 {
     }
 }
 
-/// Keep the parent-dependent operand and device allocations across attempts.
-pub struct Search {
-    job: F780,
-    stream: Stream,
-}
-
-impl Search {
-    pub fn new(b: &[u8], bound: &[u8; 32]) -> Result<Self> {
-        ensure!(b.len() == REF_B.len(), "invalid f780 B dimensions");
-        let job = F780::allocate(b, REF_M, REF_N, REF_K, bound, false)?;
-        Ok(Self { job, stream: Stream::new()? })
-    }
-
-    pub fn hits(&self, a: &[u8], key: &[u8; 32]) -> Result<Vec<u32>> {
-        ensure!(a.len() == REF_A.len(), "invalid f780 A dimensions");
-        self.job.set_attempt(a, key)?;
-        self.job.run(kernels::get()?, &self.stream)?;
-        const TILES: usize = (REF_M / TILE_H) * (REF_N / TILE_W);
-        let mut bytes = [0; 4 * (1 + TILES)];
-        self.job.result.download(&mut bytes)?;
-        let mut words = bytes.chunks_exact(4).map(|w| u32::from_le_bytes(w.try_into().unwrap()));
-        let count = words.next().unwrap() as usize;
-        ensure!(count <= TILES, "invalid f780 hit count");
-        Ok(words.take(count).collect())
-    }
-}
-
 fn hex(bytes: &[u8]) -> String {
     use std::fmt::Write;
     let mut s = String::with_capacity(bytes.len() * 2);

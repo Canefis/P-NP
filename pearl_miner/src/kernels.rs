@@ -58,6 +58,12 @@ pub struct Kernels {
     pub noise: unsafe extern "C" fn(P, P, P, P, C, C, c_int, c_int, c_int, c_int, P) -> c_int,
     /// FP8 kernel f780 (--test-fp8) (pa, pb, m, n, k, key, bound, count, hits, cap, digests, grid, stream, cyc)
     pub f780: unsafe extern "C" fn(C, C, c_int, c_int, c_int, C, C, P, P, c_int, P, c_int, P, P) -> c_int,
+    /// (src, dst, rows, K, is_b, stream): row-major E4M3 -> f780 stage layout
+    pub f780_pack: unsafe extern "C" fn(C, P, c_int, c_int, c_int, P) -> c_int,
+    /// (codes, e, f, alpha, beta, strip, out, rows, K, stream): V4 noisy quantization
+    pub v4_prep: unsafe extern "C" fn(C, C, C, C, C, C, P, c_int, c_int, P) -> c_int,
+    /// (key, side, factor, table, table_base, out, rows, stream): V4 noise lines
+    pub v4_lines: unsafe extern "C" fn(C, c_int, c_int, C, c_int, P, c_int, P) -> c_int,
 }
 unsafe impl Send for Kernels {}
 unsafe impl Sync for Kernels {}
@@ -85,6 +91,9 @@ impl Kernels {
             commit: sym(h, "pm_commit")?,
             noise: sym(h, "pm_noise")?,
             f780: sym(h, "pm_f780_launch")?,
+            f780_pack: sym(h, "pm_f780_pack")?,
+            v4_prep: sym(h, "pm_v4_prep")?,
+            v4_lines: sym(h, "pm_v4_lines")?,
         };
         lib.leak();
         Ok(k)

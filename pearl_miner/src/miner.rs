@@ -102,7 +102,7 @@ fn mine(a: &MineArgs, state: &Arc<State>, log: &Log) -> Result<i32> {
     let mut profile = a.profile;
     let gateway = a.pools[0].gateway;
     log.event("startup", json!({"endpoint":a.pools.iter().map(|e| e.to_string()).collect::<Vec<_>>().join(", "),"wallet":a.wallet,"worker":a.worker,"variant":if gateway { json!("f780") } else { json!(profile.variant()) },
-        "k":if gateway { 1024 } else { profile.k },"seconds":a.seconds,"log_path":a.log_path.display().to_string()}));
+        "k":if gateway { Value::Null } else { json!(profile.k) },"seconds":a.seconds,"log_path":a.log_path.display().to_string()}));
     let device = Device::open(a.device)?;
     let info = device.info()?;
     let guard = Guard::start(&info.pci_bus_id, a.power_limit, a.max_temp).context("NVML telemetry")?;
@@ -179,7 +179,7 @@ fn mine(a: &MineArgs, state: &Arc<State>, log: &Log) -> Result<i32> {
         state.share_rate.lock().unwrap().reset(st.start);
         st.cpu_start = cpu_seconds();
         if gateway {
-            fp8_loop(a, state, log, priority.as_ref(), &check, &submit_tx, &mut st)?;
+            fp8_loop(a, state, log, priority.as_ref(), &check, info.sms as usize, &submit_tx, &mut st)?;
         } else {
             let mut engine = Engine::new(profile, a.depth, a.hit_capacity)?;
             mining_loop(a, state, log, &mut engine, priority.as_ref(), &check, &proof_tx, &mut st)?;
@@ -267,42 +267,50 @@ fn fp8_loop(
     log: &Log,
     priority: Option<&PriorityWatch>,
     check: &dyn Fn() -> Result<()>,
+    sms: usize,
     tx: &crossbeam_channel::Sender<Option<VerifiedShare>>,
     st: &mut Stats,
 ) -> Result<()> {
-    crate::fp8test::verify(crate::kernels::get()?, &crate::cuda::Stream::new()?)?;
-    let running = || !interrupted() && !state.stop_mining.load(Ordering::SeqCst)
-        && (a.seconds <= 0.0 || st.start.elapsed().as_secs_f64() < a.seconds);
+    crate::fp8::check_gpu()?;
+    let shape = crate::fp8::Shape::for_gpu(sms)?;
+    let mut fp8 = crate::fp8::Miner::new(shape)?;
+    let running = |since: Instant| !interrupted() && !state.stop_mining.load(Ordering::SeqCst)
+        && (a.seconds <= 0.0 || since.elapsed().as_secs_f64() < a.seconds);
     let mut last_stats = Instant::now();
-    while running() {
+    while running(st.start) {
         check()?;
         let generation = state.job().context("missing gateway job")?;
-        let job = crate::fp8::Job::new(&generation.job)?;
+        let bits = fp8.set_job(&generation.job)?;
+        if st.rounds == 0 {
+            st.start = Instant::now();
+            st.cpu_start = cpu_seconds();
+            state.share_rate.lock().unwrap().reset(st.start);
+        }
         let (free, total) = memory_info()?;
-        log.event("mining", json!({"job_id":generation.job.job_id,"gpu_memory_mib":(total-free)>>20,"variant":"f780","m":160,"n":256,"k":1024,
-            "rank":32,"chunks":1,"sampling":"16x32","verification_nbits":job.bits,"counted_macs_per_round":crate::fp8::MACS}));
-        while running() && state.submittable(&generation) {
+        log.event("mining", json!({"job_id":generation.job.job_id,"gpu_memory_mib":(total-free)>>20,"variant":"f780","m":shape.m,"n":shape.n,"k":shape.k,
+            "rank":32,"chunks":1,"sampling":"16x32","verification_nbits":bits,"counted_macs_per_round":shape.macs()}));
+        while running(st.start) && state.submittable(&generation) {
             check()?;
             if priority.is_some_and(|p| p.is_busy()) {
                 let start = Instant::now();
                 st.pauses += 1;
-                while running() && priority.is_some_and(|p| p.is_busy()) {
+                while running(st.start) && priority.is_some_and(|p| p.is_busy()) {
                     check()?;
                     std::thread::sleep(Duration::from_millis(100));
                 }
                 st.paused += start.elapsed().as_secs_f64();
                 continue;
             }
-            job.round(|group, proof, elapsed| {
-                if !running() || !state.submittable(&generation) {
+            fp8.round(|group, proof, elapsed| {
+                if !running(st.start) || !state.submittable(&generation) {
                     return Ok(false);
                 }
-                let share = VerifiedShare::fp8(generation.clone(), group, job.bits, proof, elapsed);
+                let share = VerifiedShare::fp8(generation.clone(), group, bits, proof, elapsed);
                 put(tx, Some(share), state)?;
                 Ok(true)
             })?;
             st.rounds += 1;
-            st.macs += crate::fp8::MACS as f64;
+            st.macs += shape.macs();
             if last_stats.elapsed() > Duration::from_secs(30) {
                 log.event("stats", stats_row(state, st, priority.is_some()));
                 last_stats = Instant::now();

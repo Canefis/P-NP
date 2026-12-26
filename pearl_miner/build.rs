@@ -99,7 +99,8 @@ fn main() {
     let mut units: Vec<(String, &str, Vec<String>)> = vec![
         ("kernel448".into(), "kernel448", vec!["--ptxas-options=-O3".into()]),
         ("support".into(), "support", vec![]),
-        ("f780".into(), "f780", vec!["--ptxas-options=-O3".into()]),  // FP8 (PIP-3) kernel for --test-fp8
+        ("f780".into(), "f780", vec!["--ptxas-options=-O3".into()]),  // FP8 (PIP-3) ticket search
+        ("v4prep".into(), "v4prep", vec!["--ptxas-options=-O3".into()]),  // V4 operand quantization
     ];
     for (i, v) in variants.iter().enumerate() {
         let mut args: Vec<String> = v.ptxas.iter().flat_map(|o| ["-Xptxas".to_string(), o.clone()]).collect();
