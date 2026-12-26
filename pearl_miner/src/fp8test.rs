@@ -5,7 +5,7 @@
 //!    expected 80 lottery tickets, produced with pearl `zk-pow`, master @ b8bd72c3).
 //! 2. Both kernels run alternately in blocks (A B B A ...), so clock, temperature and power drift hit both alike.
 //!    Kernel 780 uses the production profile (K = 65536) on the self-test job; f780 runs real noised FP8 codes
-//!    (tiled from the reference job) at M = 1600, N = 10496, K = 16384 with 16x32 lottery tiles.
+//!    (tiled from the reference job) at M = 1600, K = 16384 and N chosen so the tiles fill whole waves of SMs, with 16x32 lottery tiles.
 //! 3. Hashrate = MAC/s for both certificates (the share target scales with the work of a ticket).
 use crate::cuda::{self, DevBuf, Event, Stream};
 use crate::engine::Engine;
@@ -34,6 +34,10 @@ const THIN: &str = "------------------------------------------------------------
 // f780 CTA tile (kernels/f780.cu).
 const BM: usize = 160;
 const BN: usize = 256;
+
+fn gcd(a: usize, b: usize) -> usize {
+    if b == 0 { a } else { gcd(b, a % b) }
+}
 
 /// Row-major (rows x k) e4m3 -> f780 stage layout (same as f780::pack on the GPU).
 fn pack(src: &[u8], rows: usize, k: usize, is_b: bool) -> Vec<u8> {
@@ -350,7 +354,11 @@ pub fn run(device: i32, seconds: f64) -> Result<()> {
     // f780 benchmark operands: real noised FP8 codes. Default: tiled from the small embedded reference job
     // (160x256x1024, repeats). BPM_FP8_OPS=<dir> with a.bin/b.bin (row-major e4m3, rows of 8192 codes, e.g. the
     // unique 1600x10496x8192 dump) uses non-repeating operands instead.
-    let (m, n, k) = (1600usize, 41 * BN, 16384usize);
+    // Tiles must fill whole waves of the SMs: 410 tiles on 170 SMs leave most SMs idle in the last wave and
+    // understate the kernel by about 16 %. 10 row blocks, the column block count the first multiple >= 32 that fits.
+    let m = 1600usize;
+    let per_wave = info.sms as usize / gcd(info.sms as usize, m / BM);
+    let (n, k) = (32usize.div_ceil(per_wave) * per_wave * BN, 16384usize);
     let tile = |src: &[u8], src_k: usize, rows: usize| -> Vec<u8> {
         let sr = src.len() / src_k;
         let mut v = vec![0u8; rows * k];
